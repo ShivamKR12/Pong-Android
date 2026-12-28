@@ -1,6 +1,9 @@
-from os.path import join
+import glob
+import os
+import shutil
+from os.path import exists, join
 
-from pythonforandroid.logger import shprint
+from pythonforandroid.logger import info, shprint
 from pythonforandroid.recipe import CompiledComponentsPythonRecipe
 from pythonforandroid.toolchain import current_directory
 import sh
@@ -9,6 +12,7 @@ import sh
 class PygameCERecipe(CompiledComponentsPythonRecipe):
     """
     Custom recipe to build pygame-ce (Community Edition) with SDL2 on Android.
+    Uses setup.py directly to bypass pygame-ce 2.5.7's meson-python pyproject.toml backend.
     """
 
     version = '2.5.7'
@@ -18,6 +22,7 @@ class PygameCERecipe(CompiledComponentsPythonRecipe):
     name = 'pygame-ce'
 
     depends = ['sdl2', 'sdl2_image', 'sdl2_mixer', 'sdl2_ttf', 'setuptools', 'jpeg', 'png']
+    hostpython_prerequisites = ['cython']
     call_hostpython_via_targetpython = False
     install_in_hostpython = False
 
@@ -57,13 +62,57 @@ class PygameCERecipe(CompiledComponentsPythonRecipe):
             )
             open("Setup", "w").write(setup_file)
 
-    def build_compiled_components(self, arch):
-        # Ensure Cython is installed in hostpython3 right before setup.py builds C/Cython extensions
-        shprint(sh.Command(self.ctx.hostpython), '-m', 'pip', 'install', '-q', 'cython')
-        super().build_compiled_components(arch)
+    def install_python_package(self, arch, name=None, env=None, is_dir=True):
+        """
+        Install compiled pygame-ce directly from setup.py build output to avoid
+        pip invoking pyproject.toml's meson-python backend for a native build.
+        """
+        if env is None:
+            env = self.get_recipe_env(arch)
+
+        info(f'Installing {self.name} into site-packages (via build_py + copy)')
+        hostpython = sh.Command(self.hostpython_location)
+        target_dir = self.ctx.get_python_install_dir(arch.arch)
+        dest_pkg = join(target_dir, 'pygame')
+
+        with current_directory(self.get_build_dir(arch.arch)):
+            shprint(hostpython, 'setup.py', 'build_py', _env=env)
+            build_libs = glob.glob(join('build', 'lib.*'))
+            if not build_libs:
+                raise RuntimeError('pygame-ce build/lib.* directory not found after build_ext/build_py')
+            src_pkg = join(build_libs[0], 'pygame')
+            if not exists(src_pkg):
+                raise RuntimeError(f'pygame-ce package dir not found: {src_pkg}')
+
+            so_files = glob.glob(join(src_pkg, '*.so'))
+            info(f'Copying {len(so_files)} compiled .so modules from {src_pkg} to {dest_pkg}')
+            if len(so_files) < 10:
+                raise RuntimeError(f'Expected >=10 compiled pygame-ce .so files, got {len(so_files)}: {so_files}')
+
+            os.makedirs(target_dir, exist_ok=True)
+            if exists(dest_pkg):
+                shutil.rmtree(dest_pkg)
+            shutil.copytree(src_pkg, dest_pkg)
+
+            for asset in (
+                'freesansbold.ttf',
+                'pygame.ico',
+                'pygame_icon.icns',
+                'pygame_icon.bmp',
+                'pygame_icon_mac.bmp',
+            ):
+                src_asset = join('src_py', asset)
+                if exists(src_asset):
+                    shutil.copy2(src_asset, join(dest_pkg, asset))
+
+            # Clean build_py/so bytecode mismatches if any; compileall is handled by p4a/buildozer
+            if not exists(join(dest_pkg, 'freesansbold.ttf')):
+                raise RuntimeError('freesansbold.ttf missing in installed pygame-ce package')
 
     def get_recipe_env(self, arch):
         env = super().get_recipe_env(arch)
+        # Prevent setup.py from adding -Werror on GitHub Actions (CI=true)
+        env.pop('CI', None)
         env['USE_SDL2'] = '1'
         env["PYGAME_CROSS_COMPILE"] = "TRUE"
         env["PYGAME_ANDROID"] = "TRUE"
