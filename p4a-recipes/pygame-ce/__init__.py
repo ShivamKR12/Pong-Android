@@ -23,8 +23,6 @@ class PygameCERecipe(CompiledComponentsPythonRecipe):
 
     def prebuild_arch(self, arch):
         super().prebuild_arch(arch)
-        # Ensure Cython is available to hostpython3 (required by pygame-ce sdist setup.py)
-        shprint(sh.Command(self.ctx.hostpython), '-m', 'pip', 'install', '-q', 'cython')
         with current_directory(self.get_build_dir(arch.arch)):
             setup_template = open(join("buildconfig", "Setup.Android.SDL2.in")).read()
 
@@ -58,6 +56,11 @@ class PygameCERecipe(CompiledComponentsPythonRecipe):
                 freetype_includes=""
             )
             open("Setup", "w").write(setup_file)
+
+    def build_compiled_components(self, arch):
+        # Ensure Cython is installed in hostpython3 right before setup.py builds C/Cython extensions
+        shprint(sh.Command(self.ctx.hostpython), '-m', 'pip', 'install', '-q', 'cython')
+        super().build_compiled_components(arch)
 
     def get_recipe_env(self, arch):
         env = super().get_recipe_env(arch)
