@@ -19,6 +19,7 @@ from button import Button
 from player import Player
 from opponent import Opponent
 from ball import Ball
+from android_lifecycle import LifecycleManager, is_back_event, is_edge_touch
 
 
 class Game:
@@ -65,6 +66,23 @@ class Game:
         self.load_settings()
         self.update_dynamic_settings()
         self.setup_ui_elements()
+        self.lifecycle = LifecycleManager(
+            has_audio=True,
+            on_pause=self._on_lifecycle_pause,
+            on_volume_scale=self._apply_audio_duck,
+        )
+
+    def _on_lifecycle_pause(self):
+        if self.state == "PLAYING":
+            self.state = "PAUSED"
+        self.finger_id_left = None
+        self.finger_id_right = None
+        self.save_settings()
+
+    def _apply_audio_duck(self, scale):
+        self.plob_sound.set_volume(scale)
+        self.score_sound.set_volume(scale)
+        self.click_sound.set_volume(scale)
 
     def load_settings(self):
         if os.path.exists(self.config_path):
@@ -243,14 +261,17 @@ class Game:
         self.setup_ui_elements() 
 
     def handle_events(self):
+        self.lifecycle.pump_focus_events()
         for event in pygame.event.get():
+            if self.lifecycle.handle_event(event):
+                continue
             if event.type == pygame.QUIT:
-                if sys.platform != 'android':
-                    pygame.quit()
-                    sys.exit()
+                self.lifecycle.shutdown()
+                pygame.quit()
+                sys.exit()
 
             # Contextual Android Back Button Logic
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_AC_BACK:
+            if is_back_event(event):
                 if self.state == "PLAYING":
                     self.state = "PAUSED"
                 elif self.state == "PAUSED":
@@ -263,22 +284,14 @@ class Game:
                     self.state = "MENU"
                 elif self.state == "MENU":
                     # Pressing back on the main menu exits the app
+                    self.lifecycle.shutdown()
                     pygame.quit()
                     sys.exit()
-
-            # Auto-Pause if the system tray is pulled down or app minimizes
-            pause_events = tuple(
-                ev for ev in (
-                    getattr(pygame, 'WINDOWFOCUSLOST', None),
-                    getattr(pygame, 'APP_WILLENTERBACKGROUND', None),
-                ) if ev is not None
-            )
-            if event.type in pause_events:
-                if self.state == "PLAYING":
-                    self.state = "PAUSED"
                 
             if event.type == pygame.FINGERDOWN:
                 if self.state == "PLAYING":
+                    if is_edge_touch(event, bottom_margin=0.09, top_margin=0.03):
+                        continue
                     py = event.y * self.screen_height
                     if event.x > 0.5 and self.finger_id_right is None:
                         self.finger_id_right = event.finger_id
@@ -510,11 +523,19 @@ class Game:
 
     def run(self):
         while True:
+            self.lifecycle.pump_focus_events()
+            if self.lifecycle.terminating:
+                self.lifecycle.shutdown()
+                pygame.quit()
+                sys.exit()
             self.handle_events()
-            self.update()
-            self.render()
-            pygame.display.flip()
-            self.clock.tick(60)
+            if not self.lifecycle.in_background and not self.lifecycle.focus_lost:
+                self.update()
+                self.render()
+                pygame.display.flip()
+                self.clock.tick(60)
+            else:
+                self.clock.tick(15)
 
 if __name__ == "__main__":
     game = Game()
