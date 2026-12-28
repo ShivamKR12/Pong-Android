@@ -1,7 +1,9 @@
 from os.path import join
 
+from pythonforandroid.logger import shprint
 from pythonforandroid.recipe import CompiledComponentsPythonRecipe
 from pythonforandroid.toolchain import current_directory
+import sh
 
 
 class PygameCERecipe(CompiledComponentsPythonRecipe):
@@ -21,6 +23,8 @@ class PygameCERecipe(CompiledComponentsPythonRecipe):
 
     def prebuild_arch(self, arch):
         super().prebuild_arch(arch)
+        # Ensure Cython is available to hostpython3 (required by pygame-ce sdist setup.py)
+        shprint(sh.Command(self.ctx.hostpython), '-m', 'pip', 'install', '-q', 'cython')
         with current_directory(self.get_build_dir(arch.arch)):
             setup_template = open(join("buildconfig", "Setup.Android.SDL2.in")).read()
 
