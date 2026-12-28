@@ -6,7 +6,7 @@ import pygame
 class Block(pygame.sprite.Sprite):
     def __init__(self, path, x_pos, y_pos, scale=1.0):
         super().__init__()
-        original_image = pygame.image.load(path)
+        original_image = pygame.image.load(path).convert_alpha()
         
         if scale != 1.0:
             new_width = int(original_image.get_width() * scale)
