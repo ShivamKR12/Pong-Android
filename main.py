@@ -267,7 +267,13 @@ class Game:
                     sys.exit()
 
             # Auto-Pause if the system tray is pulled down or app minimizes
-            if event.type == pygame.WINDOWFOCUSLOST or event.type == pygame.APP_WILLENTERBACKGROUND:
+            pause_events = tuple(
+                ev for ev in (
+                    getattr(pygame, 'WINDOWFOCUSLOST', None),
+                    getattr(pygame, 'APP_WILLENTERBACKGROUND', None),
+                ) if ev is not None
+            )
+            if event.type in pause_events:
                 if self.state == "PLAYING":
                     self.state = "PAUSED"
                 
