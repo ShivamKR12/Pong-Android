@@ -29,6 +29,17 @@ class PygameCERecipe(CompiledComponentsPythonRecipe):
     def prebuild_arch(self, arch):
         super().prebuild_arch(arch)
         with current_directory(self.get_build_dir(arch.arch)):
+            # Disable x86 -mavx2 flag injection when cross-compiling from an x86_64 host for Android
+            if exists('setup.py'):
+                setup_py = open('setup.py', encoding='utf-8').read()
+                patched = setup_py.replace(
+                    '        should_use_avx2 = True',
+                    '        should_use_avx2 = False',
+                )
+                if patched != setup_py:
+                    info('Patched setup.py to disable host-detected -mavx2 for Android')
+                    open('setup.py', 'w', encoding='utf-8').write(patched)
+
             setup_template = open(join("buildconfig", "Setup.Android.SDL2.in")).read()
 
             png = self.get_recipe('png', self.ctx)
@@ -117,6 +128,8 @@ class PygameCERecipe(CompiledComponentsPythonRecipe):
         env["PYGAME_CROSS_COMPILE"] = "TRUE"
         env["PYGAME_ANDROID"] = "TRUE"
         env['ANDROID_ROOT'] = join(self.ctx.ndk.sysroot, 'usr')
+        if arch.arch == 'arm64-v8a':
+            env['MAC_ARCH'] = 'arm64'
         return env
 
 
