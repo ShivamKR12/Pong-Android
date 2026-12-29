@@ -55,6 +55,15 @@ class Game:
         self.plob_sound = pygame.mixer.Sound(self.PATH + "assets/pong.ogg")
         self.score_sound = pygame.mixer.Sound(self.PATH + "assets/score.ogg")
         self.click_sound = pygame.mixer.Sound(self.PATH + "assets/click.ogg")
+        self.bgm_sound = None
+        try:
+            self.bgm_sound = pygame.mixer.Sound(self.PATH + "assets/bgm.ogg")
+            self.bgm_sound.set_volume(0.24)
+            self.bgm_sound.play(-1)
+        except Exception:
+            pass
+        self._pause_overlay = pygame.Surface((self.screen_width, self.screen_height), pygame.SRCALPHA)
+        self._pause_overlay.fill((0, 0, 0, 150))
 
         self._social_icons = {}
         self._social_rects = {}
@@ -94,6 +103,8 @@ class Game:
         self.plob_sound.set_volume(scale)
         self.score_sound.set_volume(scale)
         self.click_sound.set_volume(scale)
+        if getattr(self, 'bgm_sound', None) is not None:
+            self.bgm_sound.set_volume(scale * 0.24)
 
     def load_settings(self):
         if os.path.exists(self.config_path):
@@ -516,10 +527,8 @@ class Game:
             self.ball_sprite.draw(self.screen)
             self.draw_score()
             
-            # Semi-transparent overlay
-            overlay = pygame.Surface((self.screen_width, self.screen_height), pygame.SRCALPHA)
-            overlay.fill((0, 0, 0, 150))
-            self.screen.blit(overlay, (0, 0))
+            # Cached semi-transparent overlay
+            self.screen.blit(self._pause_overlay, (0, 0))
             
             pause_text = self.title_font.render("PAUSED", True, self.highlight_color)
             pause_rect = pause_text.get_rect(center=(true_center_x, self.screen_height * 0.20))

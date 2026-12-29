@@ -84,9 +84,14 @@ class Button:
         self.bottom_rect.midtop = self.top_rect.midtop
         self.bottom_rect.height = self.top_rect.height + self.dynamic_elevation
 
-        # 4. Draw bottom rectangle first (3D side), then top rectangle, then text
+        # 4. Draw bottom rectangle first (3D side), then top rectangle, glossy top sheen, then text
         pygame.draw.rect(screen, self.bottom_color, self.bottom_rect, border_radius=12)
         pygame.draw.rect(screen, self.top_color, self.top_rect, border_radius=12)
+        sheen = pygame.Rect(
+            self.top_rect.left + 6, self.top_rect.top + 4,
+            max(1, self.top_rect.width - 12), max(3, self.top_rect.height // 3)
+        )
+        pygame.draw.rect(screen, self._lighten_color(self.top_color, 18), sheen, border_radius=8)
         screen.blit(self.text_surface, self.text_rect)
 
     def check_click(self, px=None, py=None):
