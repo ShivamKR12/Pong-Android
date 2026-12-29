@@ -19,7 +19,7 @@ from button import Button
 from player import Player
 from opponent import Opponent
 from ball import Ball
-from android_lifecycle import LifecycleManager, is_back_event, is_edge_touch
+from android_lifecycle import LifecycleManager, is_back_event, is_edge_touch, open_url
 
 
 class Game:
@@ -55,6 +55,17 @@ class Game:
         self.plob_sound = pygame.mixer.Sound(self.PATH + "assets/pong.ogg")
         self.score_sound = pygame.mixer.Sound(self.PATH + "assets/score.ogg")
         self.click_sound = pygame.mixer.Sound(self.PATH + "assets/click.ogg")
+
+        self._social_icons = {}
+        self._social_rects = {}
+        for _k, _pos in (('itch', (52, self.screen_height - 46)), ('github', (self.screen_width - 52, self.screen_height - 46))):
+            try:
+                _s = pygame.image.load(self.PATH + f"assets/social/{_k}.png").convert_alpha()
+                _s = pygame.transform.smoothscale(_s, (44, 44))
+                self._social_icons[_k] = _s
+                self._social_rects[_k] = _s.get_rect(center=_pos)
+            except Exception:
+                pass
 
         self.state = "MENU"
         self.play_mode = "PVE" 
@@ -323,6 +334,12 @@ class Game:
                         pygame.mixer.Sound.play(self.click_sound)
                         pygame.quit()
                         sys.exit()
+                    elif self._social_rects.get('itch') and self._social_rects['itch'].inflate(14, 14).collidepoint(px, py):
+                        pygame.mixer.Sound.play(self.click_sound)
+                        open_url('https://shivamkr12.itch.io/')
+                    elif self._social_rects.get('github') and self._social_rects['github'].inflate(14, 14).collidepoint(px, py):
+                        pygame.mixer.Sound.play(self.click_sound)
+                        open_url('https://github.com/ShivamKR12/Pong-Android')
 
                 elif self.state == "PLAY_MENU":
                     if self.btn_mode.check_click(px, py):
@@ -449,6 +466,8 @@ class Game:
             self.btn_play.draw(self.screen)
             self.btn_settings_nav.draw(self.screen)
             self.btn_quit_main.draw(self.screen)
+            for _k, _surf in self._social_icons.items():
+                self.screen.blit(_surf, self._social_rects[_k])
 
         elif self.state == "PLAY_MENU":
             title_text = self.title_font.render("PLAY", True, self.highlight_color)
