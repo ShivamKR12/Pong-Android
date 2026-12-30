@@ -28,13 +28,18 @@ class Game:
         pygame.init()
         self.clock = pygame.time.Clock()
 
-        # Fixed logical resolution - the engine will scale this to the device screen
+        # Fixed logical court (640x360) centered inside a native-aspect window
+        # so left/right rails match the court theme seamlessly (zero black bars!)
         self.screen_width = 640
         self.screen_height = 360
-        self.screen = pygame.display.set_mode(
-            (self.screen_width, self.screen_height), 
-            pygame.FULLSCREEN | pygame.SCALED
-        )
+        _info = pygame.display.Info()
+        _pw = _info.current_w if _info.current_w > 0 else 2340
+        _ph = _info.current_h if _info.current_h > 0 else 1080
+        self.full_h = self.screen_height
+        self.full_w = max(self.screen_width, int(round(self.screen_height * (_pw / max(1.0, float(_ph)))))) if _pw >= _ph else self.screen_width
+        self.view_ox = (self.full_w - self.screen_width) // 2
+        self._window_surf = pygame.display.set_mode((self.full_w, self.full_h), pygame.FULLSCREEN | pygame.SCALED)
+        self.screen = self._window_surf.subsurface((self.view_ox, 0, self.screen_width, self.screen_height))
         
         if jclass:
             try:
@@ -51,6 +56,13 @@ class Game:
         self.bg_color = pygame.Color('#2F373F')
         self.accent_color = (27, 35, 43)
         self.highlight_color = (210, 78, 61)
+        self._window_surf.fill(self.bg_color)
+        if self.view_ox > 0:
+            pygame.draw.rect(self._window_surf, (38, 45, 52), (0, 0, self.view_ox, self.full_h))
+            rx = self.view_ox + self.screen_width
+            pygame.draw.rect(self._window_surf, (38, 45, 52), (rx, 0, self.full_w - rx, self.full_h))
+            pygame.draw.line(self._window_surf, self.accent_color, (self.view_ox - 2, 0), (self.view_ox - 2, self.full_h), 3)
+            pygame.draw.line(self._window_surf, self.accent_color, (rx + 1, 0), (rx + 1, self.full_h), 3)
         
         self.plob_sound = pygame.mixer.Sound(self.PATH + "assets/pong.ogg")
         self.score_sound = pygame.mixer.Sound(self.PATH + "assets/score.ogg")
@@ -331,8 +343,8 @@ class Game:
                         self.paddle_left.touch_target_y = py
 
             if event.type == pygame.FINGERUP:
-                px = event.x * self.screen_width
-                py = event.y * self.screen_height
+                px = event.x * self.full_w - self.view_ox
+                py = event.y * self.full_h
                 
                 if self.state == "MENU":
                     if self.btn_play.check_click(px, py):

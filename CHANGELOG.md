@@ -8,6 +8,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and vers
 ### Added
 - Complete version control & release governance (`.gitignore`, `.gitattributes`, `VERSIONING.md`, `CONTRIBUTING.md`, `CHANGELOG.md`).
 
+## [2.2.0] - 2026-12-30
+
+### Changed & Fixed
+- Restored the original clean matte 3D button styling (removed glossy top sheen).
+- Added seamless slate court side rails with slim accent dividers around the centered `640x360` court (zero black bars).
+
 ## [2.1.0] - 2026-12-30
 
 ### Changed & Added
