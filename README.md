@@ -3,7 +3,7 @@
 </p>
 
 <h1 align="center">Pong</h1>
-<p align="center"><b>Defend. Rally. Score.</b></p>
+<p align="center"><b>Classic Arcade Rallies. Modern Touch Control.</b></p>
 
 <p align="center">
   <a href="https://shivamkr12.itch.io/pong"><img src="https://img.shields.io/badge/Download_on-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="itch.io"/></a>
@@ -12,10 +12,14 @@
   <img src="https://img.shields.io/badge/Built_with-pygame--ce_2.5.7-4B8BBE?style=for-the-badge&logo=python&logoColor=white" alt="pygame-ce"/>
 </p>
 
+**Available Platforms:** Android, Desktop (Windows / Linux / macOS) & Web (HTML5)
+
+> **Unsigned Desktop Build Notice:** Desktop builds are unsigned — Windows/macOS/Linux may warn before launching. Choose **More info → Run anyway**, or inspect the source code on GitHub.
+
 ## Gameplay Preview
 
 <p align="center">
-  <img src="store_assets/gifs/gameplay.gif" alt="Pong Gameplay GIF" width="560"/>
+  <img src="store_assets/gifs/gameplay.gif" alt="Pong Gameplay GIF" width="520"/>
 </p>
 
 ## Screenshots
@@ -24,35 +28,29 @@
 
 ## Features
 
-- **VS AI** (Easy / Normal / Hard) and same-device **2-Player PVP** multi-touch mode
-- Customizable **Win Score** and **Game Scale** saved between sessions
-- Crisp minimalist paddle physics, score SFX, and instant Pause/Resume
-- Locked landscape edge-to-edge presentation at 60 FPS
-- Full Android lifecycle and audio-focus support
+- Locked landscape **VS AI** (Easy/Normal/Hard) & local 2-player **PVP** multi-touch controls
+- Gold-standard 3D elevated tactile buttons with glossy top sheen (`v2.1.0`) and click SFX
+- Looping retro synth `bgm.ogg` (`v2.1.0`) synced to Android AudioManager ducking + cached pause overlay
+- Customizable Win Score & Game Scale saved persistently
 
 ## Controls
 
-Drag your thumb vertically on the right half (and left half in **VS Player** mode) to move your paddle. Tap top-center or Back to pause.
-
-## Publication Assets
-
-All ready-to-upload store materials live in [`store_assets/`](store_assets/):
-- `banners/itch_cover_630x500.png` — itch.io cover image
-- `banners/playstore_feature_1024x500.png` — Google Play Store feature graphic
-- `banners/github_banner_1280x480.png` — GitHub hero banner
-- `videos/showcase.mp4` — trimmed H.264 gameplay showcase trailer
-- `gifs/gameplay.gif` — optimized animated gameplay preview
-- `screenshots/` — clean live Android device captures
-- `PUBLISHING_COPY.md` — ready-to-paste itch.io & Play Store descriptions and tags
+Drag your paddle vertically on your side of the screen. Press **Back** to pause or return cleanly through menus.
 
 ## Build from Source
 
-Built automatically with **Buildozer + custom `pygame-ce 2.5.7` recipe + 2-tier GitHub Actions caching** (~2–3 min per cached push).
+Built automatically via GitHub Actions with **Buildozer + custom `pygame-ce 2.5.7` recipe + 2-tier caching** (~2–3 min per cached push).
 
 ```bash
 pip install buildozer
 buildozer -v android debug
 ```
+
+## Version Control & Contributing
+
+- [`VERSIONING.md`](VERSIONING.md) — complete SemVer, branching, commit, secret hygiene, and release rules
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — pull request & local verification workflow
+- [`CHANGELOG.md`](CHANGELOG.md) — release history (`v2.1.0`, `v2.0.0`, `v1.0.0`)
 
 ## More Games & Source
 
